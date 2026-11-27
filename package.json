@@ -1,6 +1,6 @@
 {
   "name": "@topcs/node-red-contrib-postgres",
-  "version": "2.0.2",
+  "version": "2.0.3",
   "files": [
     "dist/",
     "examples/",
