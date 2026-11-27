@@ -31,7 +31,7 @@ export function PostgresListenerNode(this: any, config: PostgresListenerNodeConf
       user: opts.user,
       password: opts.password,
       ssl: opts.ssl,
-      connectionString: opts.connectionString,
+      connectionString: opts.connectionString
     };
   }
 
@@ -64,7 +64,7 @@ export function PostgresListenerNode(this: any, config: PostgresListenerNodeConf
           listenerClient!.on('error', reject);
           listenerClient!.on('end', reject);
         });
-      } catch (err: any) {
+      } catch {
         if (closed) break;
 
         const delay = Math.min(30000, 500 * Math.pow(2, attempt)) * Math.random();

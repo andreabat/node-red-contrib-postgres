@@ -16,11 +16,11 @@ jest.mock('../../lib/introspect', () => ({
   buildIntrospectionQueries: jest.fn().mockReturnValue(['SELECT 1']),
   assembleSchemaPayload: jest.fn().mockReturnValue({
     database: 'testdb', schema: 'public', version: 150006, tables: {}, enums: {}
-  }),
+  })
 }));
 
 jest.mock('../../lib/errorFormatter', () => ({
-  formatError: jest.fn().mockReturnValue({ message: 'mock error' }),
+  formatError: jest.fn().mockReturnValue({ message: 'mock error' })
 }));
 
 import type { SchemaPayload } from '../../lib/types';
@@ -28,7 +28,7 @@ import { PostgresIntrospectNode } from '../PostgresIntrospectNode';
 import { getSchemaCache } from '../../lib/schemaCache';
 import { setRED } from '../../lib/red';
 
-function findInputHandler(ctx: any): Function {
+function findInputHandler(ctx: any): (...args: any[]) => any {
   const handler = ctx.on.mock.calls.find((c: any[]) => c[0] === 'input')?.[1];
   if (!handler) throw new Error('No input handler registered');
   return handler;
@@ -47,14 +47,14 @@ describe('PostgresIntrospectNode', () => {
       pgPool: { connect: mockPoolConnect },
       _schemaCache: null,
       _schemaTimestamp: 0,
-      name: 'test-db',
+      name: 'test-db'
     };
 
     redRuntime = {
       nodes: {
         createNode: jest.fn(),
         registerType: jest.fn(),
-        getNode: jest.fn().mockReturnValue(mockConfigNode),
+        getNode: jest.fn().mockReturnValue(mockConfigNode)
       }
     };
     setRED(redRuntime);
@@ -64,11 +64,11 @@ describe('PostgresIntrospectNode', () => {
     it('should create node via RED.createNode', () => {
       const config: any = {
         name: 'introspector', PostgresDBNode: CONFIG_ID,
-        schema: 'public', cacheTTL: '300', includeSystemCatalogs: 'false',
+        schema: 'public', cacheTTL: '300', includeSystemCatalogs: 'false'
       };
       const context: any = {
         debug: jest.fn(), log: jest.fn(), warn: jest.fn(), error: jest.fn(),
-        status: jest.fn(), send: jest.fn(), on: jest.fn(),
+        status: jest.fn(), send: jest.fn(), on: jest.fn()
       };
       const boundFn = PostgresIntrospectNode.bind(context, config);
       boundFn();
@@ -79,17 +79,17 @@ describe('PostgresIntrospectNode', () => {
   describe('input handling', () => {
     it('should send cached SchemaPayload when cache is fresh', async () => {
       const cachedPayload: SchemaPayload = {
-        database: 'testdb', schema: 'public', version: 150006, tables: {}, enums: {},
+        database: 'testdb', schema: 'public', version: 150006, tables: {}, enums: {}
       };
       getSchemaCache().set(CONFIG_ID, { payload: cachedPayload, timestamp: Date.now() });
 
       const config: any = {
         name: 'introspector', PostgresDBNode: CONFIG_ID,
-        schema: 'public', cacheTTL: '300', includeSystemCatalogs: 'false',
+        schema: 'public', cacheTTL: '300', includeSystemCatalogs: 'false'
       };
       const context: any = {
         debug: jest.fn(), log: jest.fn(), warn: jest.fn(), error: jest.fn(),
-        status: jest.fn(), send: jest.fn(), on: jest.fn(),
+        status: jest.fn(), send: jest.fn(), on: jest.fn()
       };
       const boundFn = PostgresIntrospectNode.bind(context, config);
       boundFn();
@@ -99,7 +99,7 @@ describe('PostgresIntrospectNode', () => {
       await new Promise(r => setTimeout(r, 10));
 
       expect(context.send).toHaveBeenCalledWith(expect.objectContaining({
-        payload: cachedPayload, schema: 'public', database: 'testdb',
+        payload: cachedPayload, schema: 'public', database: 'testdb'
       }));
       expect(mockPoolConnect).not.toHaveBeenCalled();
       expect(context.status).toHaveBeenCalledWith(
@@ -110,7 +110,7 @@ describe('PostgresIntrospectNode', () => {
     it('should force refresh when msg.refresh is true', async () => {
       getSchemaCache().set(CONFIG_ID, {
         payload: { database: 'testdb', schema: 'public', version: 150006, tables: {}, enums: {} },
-        timestamp: Date.now(),
+        timestamp: Date.now()
       });
 
       const mockQuery = jest.fn()
@@ -122,11 +122,11 @@ describe('PostgresIntrospectNode', () => {
 
       const config: any = {
         name: 'introspector', PostgresDBNode: CONFIG_ID,
-        schema: 'public', cacheTTL: '300', includeSystemCatalogs: 'false',
+        schema: 'public', cacheTTL: '300', includeSystemCatalogs: 'false'
       };
       const context: any = {
         debug: jest.fn(), log: jest.fn(), warn: jest.fn(), error: jest.fn(),
-        status: jest.fn(), send: jest.fn(), on: jest.fn(),
+        status: jest.fn(), send: jest.fn(), on: jest.fn()
       };
       const boundFn = PostgresIntrospectNode.bind(context, config);
       boundFn();
@@ -145,11 +145,11 @@ describe('PostgresIntrospectNode', () => {
 
       const config: any = {
         name: 'introspector', PostgresDBNode: CONFIG_ID,
-        schema: 'public', cacheTTL: '300', includeSystemCatalogs: 'false',
+        schema: 'public', cacheTTL: '300', includeSystemCatalogs: 'false'
       };
       const context: any = {
         debug: jest.fn(), log: jest.fn(), warn: jest.fn(), error: jest.fn(),
-        status: jest.fn(), send: jest.fn(), on: jest.fn(),
+        status: jest.fn(), send: jest.fn(), on: jest.fn()
       };
       const boundFn = PostgresIntrospectNode.bind(context, config);
       boundFn();
@@ -169,11 +169,11 @@ describe('PostgresIntrospectNode', () => {
     it('should clear status on close', () => {
       const config: any = {
         name: 'introspector', PostgresDBNode: CONFIG_ID,
-        schema: 'public', cacheTTL: '300', includeSystemCatalogs: 'false',
+        schema: 'public', cacheTTL: '300', includeSystemCatalogs: 'false'
       };
       const context: any = {
         debug: jest.fn(), log: jest.fn(), warn: jest.fn(), error: jest.fn(),
-        status: jest.fn(), send: jest.fn(), on: jest.fn(),
+        status: jest.fn(), send: jest.fn(), on: jest.fn()
       };
       const boundFn = PostgresIntrospectNode.bind(context, config);
       boundFn();

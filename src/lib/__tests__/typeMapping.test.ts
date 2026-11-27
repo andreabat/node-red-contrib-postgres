@@ -11,14 +11,10 @@ jest.mock('pg', () => ({
     builtins: {
       NUMERIC: 1700,
       INT8: 20,
-      TIMESTAMPTZ: 1184,
-    },
-  },
+      TIMESTAMPTZ: 1184
+    }
+  }
 }));
-
-// Mock parseFloat/parseInt to verify they are used as parsers
-const originalParseFloat = global.parseFloat;
-const originalParseInt = global.parseInt;
 
 import { registerTypeParsers, buildQueryTypes } from '../typeMapping';
 

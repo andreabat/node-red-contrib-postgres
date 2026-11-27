@@ -59,7 +59,7 @@ describe('assembleSchemaPayload', () => {
         index_method: 'btree' },
       { enum_schema: 'public', enum_name: 'user_status', enum_value: 'pending' },
       { enum_schema: 'public', enum_name: 'user_status', enum_value: 'active' },
-      { enum_schema: 'public', enum_name: 'user_status', enum_value: 'banned' },
+      { enum_schema: 'public', enum_name: 'user_status', enum_value: 'banned' }
     ];
 
     const result = assembleSchemaPayload(rows, 'public', 150006);

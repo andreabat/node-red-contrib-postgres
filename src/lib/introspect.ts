@@ -150,7 +150,7 @@ export function assembleSchemaPayload(
           columns: [],
           primaryKey: [],
           foreignKeys: [],
-          indexes: [],
+          indexes: []
         };
       }
 
@@ -163,7 +163,7 @@ export function assembleSchemaPayload(
         isGenerated: row.is_generated === 'ALWAYS',
         maxLength: row.character_maximum_length ?? undefined,
         enumName: row.data_type === 'USER-DEFINED' ? row.udt_name : undefined,
-        comment: row.comment || undefined,
+        comment: row.comment || undefined
       };
       tables[key].columns.push(col);
     }
@@ -188,7 +188,7 @@ export function assembleSchemaPayload(
           columns: [],
           primaryKey: [],
           foreignKeys: [],
-          indexes: [],
+          indexes: []
         };
       }
 
@@ -204,7 +204,7 @@ export function assembleSchemaPayload(
           foreignTable: row.foreign_table || '',
           foreignColumns: [row.foreign_column || ''],
           onDelete: row.delete_rule || '',
-          onUpdate: row.update_rule || '',
+          onUpdate: row.update_rule || ''
         });
       }
 
@@ -217,7 +217,7 @@ export function assembleSchemaPayload(
           columns: [],
           primaryKey: [],
           foreignKeys: [],
-          indexes: [],
+          indexes: []
         };
       }
     }
@@ -231,7 +231,7 @@ export function assembleSchemaPayload(
         columns: (row.index_columns || '').split(','),
         unique: row.index_unique || false,
         isPrimary: row.index_primary || false,
-        method: row.index_method || 'btree',
+        method: row.index_method || 'btree'
       });
     }
 
@@ -242,7 +242,7 @@ export function assembleSchemaPayload(
         enums[key] = {
           name: row.enum_name || '',
           schema: row.enum_schema || '',
-          values: [],
+          values: []
         };
       }
       enums[key].values.push(row.enum_value || '');
@@ -261,6 +261,6 @@ export function assembleSchemaPayload(
     schema: schemaName,
     version: pgVersion,
     tables,
-    enums,
+    enums
   };
 }

@@ -6,22 +6,22 @@ const mockFetch = jest.fn();
 // Mock getSchemaCache — httpAdmin imports it from ./schemaCache
 const mockSchemaMap = new Map<string, any>();
 jest.mock('../schemaCache', () => ({
-  getSchemaCache: jest.fn(() => mockSchemaMap),
+  getSchemaCache: jest.fn(() => mockSchemaMap)
 }));
 
 jest.mock('../introspect', () => ({
   buildIntrospectionQueries: jest.fn().mockReturnValue(['SELECT 1']),
   assembleSchemaPayload: jest.fn().mockReturnValue({
     database: 'testdb', schema: 'public', version: 150006, tables: { 'public.t': { name: 't', schema: 'public', columns: [{ name: 'c', type: 'int4', nullable: false, isIdentity: false, isGenerated: false }], primaryKey: ['c'], foreignKeys: [], indexes: [] } }, enums: {}
-  }),
+  })
 }));
 
 jest.mock('../errorFormatter', () => ({
-  formatError: jest.fn().mockReturnValue({ message: 'mock error' }),
+  formatError: jest.fn().mockReturnValue({ message: 'mock error' })
 }));
 
 describe('httpAdmin', () => {
-  let routes: Record<string, { method: string; handler: Function }> = {};
+  let routes: Record<string, { method: string; handler: (...args: any[]) => any }> = {};
   let mockRED: any;
 
   beforeEach(() => {
@@ -31,15 +31,15 @@ describe('httpAdmin', () => {
     (globalThis as any).fetch = mockFetch;
     mockRED = {
       httpAdmin: {
-        get: jest.fn((path: string, handler: Function) => {
+        get: jest.fn((path: string, handler: (...args: any[]) => any) => {
           routes['GET ' + path] = { method: 'GET', handler };
         }),
-        post: jest.fn((path: string, handler: Function) => {
+        post: jest.fn((path: string, handler: (...args: any[]) => any) => {
           routes['POST ' + path] = { method: 'POST', handler };
-        }),
+        })
       },
       nodes: { getNode: jest.fn() },
-      log: { warn: jest.fn(), info: jest.fn(), error: jest.fn() },
+      log: { warn: jest.fn(), info: jest.fn(), error: jest.fn() }
     };
     init(mockRED);
   });
@@ -98,7 +98,7 @@ describe('httpAdmin', () => {
       expect(mockRes.json).toHaveBeenCalledWith(expect.objectContaining({
         payload: expect.any(Object),
         tableCount: expect.any(Number),
-        colCount: expect.any(Number),
+        colCount: expect.any(Number)
       }));
       // Cache should be populated
       expect(mockSchemaMap.has('c1')).toBe(true);
@@ -150,11 +150,11 @@ describe('httpAdmin', () => {
         credentials: { openrouterApiKey: 'sk-test' },
         openrouterApiKey: 'sk-test',
         model: 'openai/gpt-4o-mini',
-        promptStyle: 'balanced',
+        promptStyle: 'balanced'
       });
       mockFetch.mockResolvedValue({
         ok: true,
-        json: jest.fn().mockResolvedValue({ choices: [{ message: { content: 'SELECT 1;' } }] }),
+        json: jest.fn().mockResolvedValue({ choices: [{ message: { content: 'SELECT 1;' } }] })
       });
       const mockRes = { json: jest.fn(), status: jest.fn().mockReturnThis() };
       const handler = routes['POST /postgres-node/generate-query']?.handler;
@@ -174,11 +174,11 @@ describe('httpAdmin', () => {
         credentials: { openrouterApiKey: 'sk-test' },
         openrouterApiKey: 'sk-test',
         model: 'openai/gpt-4o-mini',
-        promptStyle: 'balanced',
+        promptStyle: 'balanced'
       });
       mockFetch.mockResolvedValue({
         ok: true,
-        json: jest.fn().mockResolvedValue({ choices: [{ message: { content: '```sql\nSELECT 1;\n```' } }] }),
+        json: jest.fn().mockResolvedValue({ choices: [{ message: { content: '```sql\nSELECT 1;\n```' } }] })
       });
       const mockRes = { json: jest.fn(), status: jest.fn().mockReturnThis() };
       const handler = routes['POST /postgres-node/generate-query']?.handler;

@@ -33,9 +33,10 @@ jest.mock('../../lib/errorFormatter', () => ({
 }));
 
 // Mock typeMapping to control test behavior
+const mockRegisterTypeParsers = jest.fn();
 const mockBuildQueryTypes = jest.fn().mockReturnValue(undefined);
 jest.mock('../../lib/typeMapping', () => ({
-  registerTypeParsers: jest.fn(),
+  registerTypeParsers: (...args: any[]) => mockRegisterTypeParsers(...args),
   buildQueryTypes: (...args: any[]) => mockBuildQueryTypes(...args)
 }));
 
@@ -895,8 +896,7 @@ describe('PostgresNode', () => {
       // Verify registerTypeParsers is not imported in PostgresNode.ts
       // This is a structural check — if registerTypeParsers is imported,
       // it would appear in the mock registration
-      const { registerTypeParsers } = require('../../lib/typeMapping');
-      expect(registerTypeParsers).not.toHaveBeenCalled();
+      expect(mockRegisterTypeParsers).not.toHaveBeenCalled();
     });
   });
 

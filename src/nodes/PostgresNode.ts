@@ -39,7 +39,7 @@ export function PostgresNode(this: any, config: PostgresNodeConfig) {
     const CONNECTION_ERROR_PATTERNS: RegExp[] = [
       /connection (reset|refused|terminated)/i,
       /ECONNREFUSED/i,
-      /ECONNRESET/i,
+      /ECONNRESET/i
     ];
     function isTransientError(err: any): boolean {
       if (err.code && TRANSIENT_CODES.has(err.code)) return true;
@@ -87,7 +87,7 @@ export function PostgresNode(this: any, config: PostgresNodeConfig) {
             (toStream as unknown as Record<string, (...args: unknown[]) => void>).handleCopyData = () => {};
             (toStream as unknown as Record<string, (...args: unknown[]) => void>).handleCopyOutResponse = () => {};
             const copyStream = client.query(toStream);
-            await pipeline(copyStream, async function* (source: AsyncIterable<unknown>) {
+            await pipeline(copyStream, async function (source: AsyncIterable<unknown>) {
               for await (const chunk of source) { chunks.push(Buffer.from(chunk as Uint8Array)); }
             });
             msg.payload = Buffer.concat(chunks).toString('utf8');
@@ -130,7 +130,6 @@ export function PostgresNode(this: any, config: PostgresNodeConfig) {
         let retryAttempt = 0;
         const effectiveMaxRetries = retryEnabled ? maxRetries : 0;
 
-        retry_loop:
         while (true) {
           try {
             if (transactionMode && Array.isArray(msg.payload)) {

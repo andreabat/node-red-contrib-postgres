@@ -2,7 +2,6 @@ import { getREDNodes } from '../lib/red';
 import { formatError } from '../lib/errorFormatter';
 import { buildIntrospectionQueries, assembleSchemaPayload } from '../lib/introspect';
 import { getSchemaCache } from '../lib/schemaCache';
-import type { SchemaPayload } from '../lib/types';
 
 interface PostgresIntrospectNodeConfig {
   name: string;
@@ -34,7 +33,7 @@ export function PostgresIntrospectNode(this: any, config: PostgresIntrospectNode
           payload: cached.payload,
           schema: cached.payload.schema,
           database: cached.payload.database,
-          _msgid: msg._msgid,
+          _msgid: msg._msgid
         });
         return;
       }
@@ -83,7 +82,7 @@ export function PostgresIntrospectNode(this: any, config: PostgresIntrospectNode
         payload,
         schema: payload.schema,
         database: payload.database,
-        _msgid: msg._msgid,
+        _msgid: msg._msgid
       });
     } catch (err: any) {
       const structuredError = formatError(err);

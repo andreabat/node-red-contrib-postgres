@@ -1,4 +1,4 @@
-import { getRED, getREDNodes } from './red';
+import { getRED } from './red';
 import { getSchemaCache } from './schemaCache';
 import { buildIntrospectionQueries, assembleSchemaPayload } from './introspect';
 import { formatError } from './errorFormatter';
@@ -19,7 +19,7 @@ async function fetchOpenRouterModels(): Promise<ModelEntry[]> {
     return modelsCache.models;
   }
   const resp = await globalThis.fetch('https://openrouter.ai/api/v1/models', {
-    signal: AbortSignal.timeout(15000),
+    signal: AbortSignal.timeout(15000)
   });
   if (!resp.ok) {
     throw new Error(`OpenRouter models endpoint returned ${resp.status}`);
@@ -27,7 +27,7 @@ async function fetchOpenRouterModels(): Promise<ModelEntry[]> {
   const body: any = await resp.json();
   const models: ModelEntry[] = (body.data || []).map((m: any) => ({
     id: m.id,
-    name: m.name || m.id,
+    name: m.name || m.id
   }));
   modelsCache = { models, timestamp: now };
   return models;
@@ -110,7 +110,7 @@ export function init(_RED?: any): void {
       // Run introspection queries
       const schema = configNode.schema || 'public';
       const includeSystemCatalogs = configNode.includeSystemCatalogs === true || configNode.includeSystemCatalogs === 'true';
-      const queries = buildIntrospectionQueries(schema, false);
+      const queries = buildIntrospectionQueries(schema, includeSystemCatalogs);
       const allRows: any[] = [];
       for (const q of queries) {
         const r = await client.query(q);
@@ -172,18 +172,18 @@ export function init(_RED?: any): void {
           'Authorization': `Bearer ${apiKey}`,
           'Content-Type': 'application/json',
           'HTTP-Referer': 'https://github.com/andreabat/node-red-contrib-postgres',
-          'X-Title': 'Node-RED Postgres Node',
+          'X-Title': 'Node-RED Postgres Node'
         },
         body: JSON.stringify({
           model,
           messages: [
             { role: 'system', content: systemPrompt },
-            { role: 'user', content: prompt },
+            { role: 'user', content: prompt }
           ],
           temperature: 0.1,
-          max_tokens: 500,
+          max_tokens: 500
         }),
-        signal: AbortSignal.timeout(10000),
+        signal: AbortSignal.timeout(10000)
       });
 
       if (!response.ok) {
