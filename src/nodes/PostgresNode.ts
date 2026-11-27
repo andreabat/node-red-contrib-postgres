@@ -16,6 +16,13 @@ export function PostgresNode(this: any, config: PostgresNodeConfig) {
   node.config = RED.getNode(config.PostgresDBNode);
 
   node.on('input', (msg: any) => {
+    if (!node.config || !node.config.pgPool) {
+      const missingErr = { message: 'Database configuration node is missing' };
+      node.status({ fill: 'red', shape: 'ring', text: 'Database config missing' });
+      node.error(missingErr, msg);
+      return;
+    }
+
     const query = mustache.render(config.query, { msg });
 
     const useNamedParams = config.useNamedParams === true || config.useNamedParams === 'true';
@@ -49,6 +56,8 @@ export function PostgresNode(this: any, config: PostgresNodeConfig) {
 
     const asyncQuery = async () => {
       let client: any = null;
+      let inTransaction = false;
+      let skipFinalSend = false;
       const timeoutMs = parseInt(String(config.queryTimeout || 0), 10);
       try {
         node.debug(`Connecting to database with query: ${query}`);
@@ -100,6 +109,7 @@ export function PostgresNode(this: any, config: PostgresNodeConfig) {
         if (cursorMode && query.trim().toUpperCase().startsWith('SELECT')) {
           const cursorName = 'gsd_' + Math.random().toString(36).substring(2, 10);
           await client.query('BEGIN');
+          inTransaction = true;
           await client.query(`DECLARE ${cursorName} CURSOR FOR ${query}`);
           let batchIndex = 0;
           let totalRows = 0;
@@ -115,6 +125,7 @@ export function PostgresNode(this: any, config: PostgresNodeConfig) {
             batchIndex++;
           }
           await client.query('COMMIT');
+          inTransaction = false;
           node.send({
             payload: [],
             complete: true,
@@ -123,6 +134,7 @@ export function PostgresNode(this: any, config: PostgresNodeConfig) {
             _msgid: msg._msgid
           });
           node.status({ fill: 'green', shape: 'ring', text: `Cursor complete. ${totalRows} rows streamed` });
+          skipFinalSend = true;
           return;
         }
 
@@ -134,6 +146,7 @@ export function PostgresNode(this: any, config: PostgresNodeConfig) {
           try {
             if (transactionMode && Array.isArray(msg.payload)) {
               await client.query('BEGIN');
+              inTransaction = true;
               let outputResult: any = null;
               for (const entry of msg.payload) {
                 const entryQuery = mustache.render(entry.query, { msg });
@@ -146,6 +159,7 @@ export function PostgresNode(this: any, config: PostgresNodeConfig) {
                 }
               }
               await client.query('COMMIT');
+              inTransaction = false;
               msg.payload = outputResult ? outputResult.rows : [];
               node.status({ fill: 'green', shape: 'ring', text: 'Transaction committed' });
             } else {
@@ -189,10 +203,12 @@ export function PostgresNode(this: any, config: PostgresNodeConfig) {
       } catch (err: any) {
         const structuredError = formatError(err);
 
-        if (transactionMode && Array.isArray(msg.payload)) {
+        if (client && inTransaction) {
           try { await client.query('ROLLBACK'); } catch (rollbackErr: any) {
             node.warn(`ROLLBACK failed: ${rollbackErr.message}`);
           }
+        }
+        if (transactionMode && Array.isArray(msg.payload)) {
           msg.payload = undefined;
         }
 
@@ -229,7 +245,9 @@ export function PostgresNode(this: any, config: PostgresNodeConfig) {
             node.error(`Error releasing connection: ${releaseError.message}`);
           }
         }
-        node.send(msg);
+        if (!skipFinalSend) {
+          node.send(msg);
+        }
       }
     };
 

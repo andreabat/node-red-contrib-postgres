@@ -60,7 +60,8 @@ export function PostgresDBNode(this: any, n: PostgresDBNodeConfig) {
     sslConfig = { rejectUnauthorized: false };
   } else if (sslmode === 'verify-ca') {
     sslConfig = {
-      rejectUnauthorized: false,
+      rejectUnauthorized: true,
+      checkServerIdentity: () => undefined,
       ca: node.credentials.sslCa,
       key: node.credentials.sslKey,
       cert: node.credentials.sslCert
@@ -77,8 +78,7 @@ export function PostgresDBNode(this: any, n: PostgresDBNodeConfig) {
 
   // --- Connection config: DATABASE_URL or individual fields ---
   let connectionConfig: any;
-  const useDbUrl = getField(node, n.useDatabaseUrl as any, n.useDatabaseUrl) === true ||
-    String(getField(node, n.useDatabaseUrl as any, n.useDatabaseUrl)).toLowerCase() === 'true';
+  const useDbUrl = String(n.useDatabaseUrl).toLowerCase() === 'true';
   const dbUrl = getField(node, n.databaseUrlFieldType as any, n.databaseUrl) as string;
 
   if (useDbUrl && dbUrl) {
@@ -139,11 +139,21 @@ export function PostgresDBNode(this: any, n: PostgresDBNodeConfig) {
       text: `Active: ${active}  Idle: ${idle}  Waiting: ${waiting}  Total: ${total}${nearLimit ? ' ⚠' : ''}`
     });
   }, 30000);
+  if (typeof this._healthInterval.unref === 'function') {
+    this._healthInterval.unref();
+  }
 
   // --- Close handler ---
-  node.on('close', () => {
+  node.on('close', async () => {
     if (node._healthInterval) {
       clearInterval(node._healthInterval);
+    }
+    if (pgPool && typeof pgPool.end === 'function') {
+      try {
+        await pgPool.end();
+      } catch (err: any) {
+        node.warn(`Error closing pool: ${err.message}`);
+      }
     }
     node.status({});
   });

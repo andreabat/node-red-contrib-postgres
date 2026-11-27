@@ -186,4 +186,36 @@ describe('httpAdmin', () => {
       expect(mockRes.json).toHaveBeenCalledWith({ query: 'SELECT 1;' });
     });
   });
+
+  describe('RED.auth.needsPermission middleware', () => {
+    it('should attach flows.read and flows.write permissions when RED.auth is available', () => {
+      const readMw = jest.fn();
+      const writeMw = jest.fn();
+      const authRED = {
+        auth: {
+          needsPermission: jest.fn((perm: string) => (perm === 'flows.read' ? readMw : writeMw))
+        },
+        httpAdmin: {
+          get: jest.fn(),
+          post: jest.fn()
+        },
+        nodes: { getNode: jest.fn() },
+        log: { warn: jest.fn(), info: jest.fn(), error: jest.fn() }
+      };
+      init(authRED);
+
+      expect(authRED.httpAdmin.get).toHaveBeenCalledWith(
+        '/postgres-introspect/schema/:configId', readMw, expect.any(Function)
+      );
+      expect(authRED.httpAdmin.post).toHaveBeenCalledWith(
+        '/postgres-introspect/refresh/:configId', writeMw, expect.any(Function)
+      );
+      expect(authRED.httpAdmin.post).toHaveBeenCalledWith(
+        '/postgres-node/generate-query', writeMw, expect.any(Function)
+      );
+      expect(authRED.httpAdmin.get).toHaveBeenCalledWith(
+        '/postgres-introspect/models', readMw, expect.any(Function)
+      );
+    });
+  });
 });

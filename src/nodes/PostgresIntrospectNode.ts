@@ -22,6 +22,12 @@ export function PostgresIntrospectNode(this: any, config: PostgresIntrospectNode
 
   node.on('input', async (msg: any) => {
     const configNode = node.config;
+    if (!configNode || !configNode.pgPool) {
+      const missingErr = { message: 'Database configuration node is missing' };
+      node.status({ fill: 'red', shape: 'ring', text: 'Database config missing' });
+      node.error(missingErr, msg);
+      return;
+    }
 
     // Cache hit — return cached payload without querying
     const cached = getSchemaCache().get(config.PostgresDBNode);

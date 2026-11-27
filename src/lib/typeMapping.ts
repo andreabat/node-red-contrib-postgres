@@ -54,7 +54,7 @@ export function buildQueryTypes(options: {
   if (options.disableJsonb) {
     return {
       getTypeParser: (oid: number, format: string) =>
-        oid === 3807
+        oid === 3802 || oid === 114
           ? (val: string) => val
           : pg.types.getTypeParser(oid, format as any)
     };

@@ -1,13 +1,17 @@
+import format from 'pg-format';
 import type { SchemaPayload, TableDef, ColumnDef, ForeignKeyDef, IndexDef, EnumDef } from './types';
 
 export function buildIntrospectionQueries(schema: string, includeSystemCatalogs: boolean): string[] {
+  const escapedSchema = format('%L', schema);
+  const escapedSchemas = schema.split(',').map(s => format('%L', s.trim())).join(',');
+
   const schemaFilter = includeSystemCatalogs
-    ? `WHERE table_schema IN (${schema.split(',').map(s => `'${s.trim()}'`).join(',')})`
-    : `WHERE nc.nspname = '${schema}'`;
+    ? `WHERE table_schema IN (${escapedSchemas})`
+    : `WHERE nc.nspname = ${escapedSchema}`;
 
   const indexWhereClause = includeSystemCatalogs
-    ? `WHERE n.nspname = '${schema}'`
-    : `WHERE n.nspname NOT IN ('information_schema', 'pg_catalog') AND n.nspname = '${schema}'`;
+    ? `WHERE n.nspname = ${escapedSchema}`
+    : `WHERE n.nspname NOT IN ('information_schema', 'pg_catalog') AND n.nspname = ${escapedSchema}`;
 
   const columnsQuery = `SELECT
   c.table_schema,
@@ -40,7 +44,7 @@ JOIN information_schema.key_column_usage kcu
  AND tc.table_schema = kcu.table_schema
  AND tc.table_name = kcu.table_name
 WHERE tc.constraint_type = 'PRIMARY KEY'
-  AND tc.table_schema = '${schema}'`;
+  AND tc.table_schema = ${escapedSchema}`;
 
   const fkQuery = `SELECT
   kcu.table_schema,
@@ -65,7 +69,7 @@ JOIN information_schema.referential_constraints rc
   ON tc.constraint_name = rc.constraint_name
  AND tc.constraint_schema = rc.constraint_schema
 WHERE tc.constraint_type = 'FOREIGN KEY'
-  AND tc.table_schema = '${schema}'`;
+  AND tc.table_schema = ${escapedSchema}`;
 
   const indexQuery = `SELECT
   n.nspname AS table_schema,
@@ -91,7 +95,7 @@ GROUP BY n.nspname, c.relname, i.relname, ix.indisunique, ix.indisprimary, am.am
 FROM pg_enum e
 JOIN pg_type t ON t.oid = e.enumtypid
 JOIN pg_namespace n ON n.oid = t.typnamespace
-WHERE n.nspname = '${schema}'
+WHERE n.nspname = ${escapedSchema}
 ORDER BY n.nspname, t.typname, e.enumsortorder`;
 
   return [columnsQuery, pkQuery, fkQuery, indexQuery, enumQuery];

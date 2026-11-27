@@ -950,7 +950,11 @@ describe('PostgresNode', () => {
       const pgErr = new Error('SQL error') as any;
       pgErr.code = '23505';
       pgErr.detail = 'duplicate key';
-      mockClient.query.mockRejectedValueOnce(pgErr); // fails
+      mockClient.query
+        .mockResolvedValueOnce({}) // BEGIN
+        .mockResolvedValueOnce({ rows: [{ id: 1 }], rowCount: 1 }) // first INSERT
+        .mockRejectedValueOnce(pgErr) // second INSERT fails
+        .mockResolvedValueOnce({}); // ROLLBACK
 
       const config = buildConfig({ transactionMode: true });
       const context = buildContext();
@@ -967,6 +971,22 @@ describe('PostgresNode', () => {
       expect(findStringCall('ROLLBACK')).toBeDefined();
       expect(findStringCall('COMMIT')).toBeUndefined();
       expect(mockClient.release).toHaveBeenCalled();
+    });
+
+    it('should not throw TypeError calling ROLLBACK when pool.connect() fails in transaction mode', async () => {
+      mockPoolConnect.mockRejectedValueOnce(new Error('pool exhausted'));
+
+      const config = buildConfig({ transactionMode: true });
+      const context = buildContext();
+      PostgresNode.bind(context, config)();
+      nodeInstance = context;
+
+      await runInputAndWait({
+        payload: [{ query: 'INSERT INTO t VALUES(1)' }]
+      });
+
+      expect(context.warn).not.toHaveBeenCalledWith(expect.stringContaining('ROLLBACK failed'));
+      expect(mockClient.release).not.toHaveBeenCalled();
     });
 
     // Test 3: Client release in finally — verify client.release() called on query failure
@@ -1228,8 +1248,9 @@ describe('PostgresNode', () => {
       expect(mockClient.query).toHaveBeenCalledWith(
         expect.stringMatching(/FETCH 100 FROM gsd_/)
       );
-      // Multiple sends: batch messages + complete
+      // Multiple sends: exact count (2 batches + 1 complete, no duplicate original msg)
       const sendCalls = (context.send as jest.Mock).mock.calls;
+      expect(sendCalls).toHaveLength(3);
       // First batch
       expect(sendCalls[0]![0]).toEqual(expect.objectContaining({
         payload: [{ id: 1 }, { id: 2 }],
@@ -1246,6 +1267,43 @@ describe('PostgresNode', () => {
         complete: true,
         total: 3
       }));
+    });
+
+    it('should ROLLBACK cursor transaction if FETCH fails mid-stream', async () => {
+      mockClient.query
+        .mockResolvedValueOnce({}) // BEGIN
+        .mockResolvedValueOnce({}) // DECLARE
+        .mockRejectedValueOnce(new Error('cursor fetch failed')) // FETCH fails
+        .mockResolvedValueOnce({}); // ROLLBACK
+
+      const config = buildConfig({ cursorMode: true });
+      const context = buildContext();
+      PostgresNode.bind(context, config)();
+      nodeInstance = context;
+
+      await runInputAndWait({ payload: {} });
+
+      expect(mockClient.query).toHaveBeenCalledWith('ROLLBACK');
+      expect(mockClient.release).toHaveBeenCalledTimes(1);
+    });
+
+    it('should handle missing database config node gracefully', async () => {
+      redRuntime.nodes.getNode.mockReturnValue(null);
+      const config = buildConfig();
+      const context = buildContext();
+      PostgresNode.bind(context, config)();
+      nodeInstance = context;
+
+      await runInputAndWait({ payload: {} });
+
+      expect(context.status).toHaveBeenCalledWith(expect.objectContaining({
+        fill: 'red',
+        text: 'Database config missing'
+      }));
+      expect(context.error).toHaveBeenCalledWith(
+        expect.objectContaining({ message: expect.stringContaining('missing') }),
+        expect.any(Object)
+      );
     });
 
     it('should not use cursor for non-SELECT queries', async () => {

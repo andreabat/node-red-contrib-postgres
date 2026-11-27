@@ -81,7 +81,12 @@ export function init(_RED?: any): void {
   const RED = _RED || getRED();
   if (!RED) return;
 
-  RED.httpAdmin.get('/postgres-introspect/schema/:configId', (req: any, res: any) => {
+  const auth = (permission: string): any[] =>
+    RED.auth && typeof RED.auth.needsPermission === 'function'
+      ? [RED.auth.needsPermission(permission)]
+      : [];
+
+  RED.httpAdmin.get('/postgres-introspect/schema/:configId', ...auth('flows.read'), (req: any, res: any) => {
     const cached = getSchemaCache().get(req.params.configId);
     if (!cached || !cached.payload) {
       return res.json({ stale: true });
@@ -92,7 +97,7 @@ export function init(_RED?: any): void {
   // POST /postgres-introspect/refresh/:configId
   // Runs actual introspection queries against the database and caches the result.
   // The editor "Refresh Schema" button calls this, not the GET endpoint.
-  RED.httpAdmin.post('/postgres-introspect/refresh/:configId', async (req: any, res: any) => {
+  RED.httpAdmin.post('/postgres-introspect/refresh/:configId', ...auth('flows.write'), async (req: any, res: any) => {
     const configId = req.params.configId;
     const configNode = RED.nodes.getNode(configId);
     if (!configNode) {
@@ -143,7 +148,7 @@ export function init(_RED?: any): void {
     }
   });
 
-  RED.httpAdmin.post('/postgres-node/generate-query', async (req: any, res: any) => {
+  RED.httpAdmin.post('/postgres-node/generate-query', ...auth('flows.write'), async (req: any, res: any) => {
     try {
       const { prompt, configId } = req.body;
       const configNode = RED.nodes.getNode(configId);
@@ -202,7 +207,7 @@ export function init(_RED?: any): void {
     }
   });
 
-  RED.httpAdmin.get('/postgres-introspect/models', async (_req: any, res: any) => {
+  RED.httpAdmin.get('/postgres-introspect/models', ...auth('flows.read'), async (_req: any, res: any) => {
     try {
       const models = await fetchOpenRouterModels();
       return res.json({ models });

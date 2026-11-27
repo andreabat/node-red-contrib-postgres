@@ -14,6 +14,11 @@ export function PostgresListenerNode(this: any, config: PostgresListenerNodeConf
     return;
   }
 
+  if (!node.config || !node.config.pgPool) {
+    node.status({ fill: 'red', shape: 'ring', text: 'Database config missing' });
+    return;
+  }
+
   const safeChannel = format('%I', config.channel);
   let listenerClient: pg.Client | null = null;
   let closed = false;

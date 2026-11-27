@@ -72,18 +72,19 @@ describe('buildQueryTypes', () => {
     expect(identityParser('hello')).toBe('hello');
   });
 
-  it('should override only JSONB when disableJsonb is true', () => {
+  it('should override only JSONB (OID 3802) and JSON (OID 114) when disableJsonb is true', () => {
     const result = buildQueryTypes({ disableAll: false, disableJsonb: true });
 
     expect(result).toBeDefined();
     expect(typeof result!.getTypeParser).toBe('function');
 
-    // When OID is 3807 (JSONB), should return identity parser
-    const jsonbParser = result!.getTypeParser(3807, 'binary');
+    // When OID is 3802 (JSONB) or 114 (JSON), should return identity parser
+    const jsonbParser = result!.getTypeParser(3802, 'text');
     expect(jsonbParser('{"a":1}')).toBe('{"a":1}');
+    const jsonParser = result!.getTypeParser(114, 'text');
+    expect(jsonParser('{"b":2}')).toBe('{"b":2}');
 
-    // When OID is not 3807, should delegate to pg.types.getTypeParser
-    // Verify getTypeParser was called for non-JSONB OIDs
+    // When OID is not JSON/JSONB, should delegate to pg.types.getTypeParser
     mockGetTypeParser.mockClear();
     const nonJsonbParser = result!.getTypeParser(1700, 'text');
     expect(mockGetTypeParser).toHaveBeenCalledWith(1700, 'text');

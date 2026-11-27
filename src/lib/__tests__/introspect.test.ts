@@ -31,6 +31,14 @@ describe('buildIntrospectionQueries', () => {
     const queries = buildIntrospectionQueries('public', false);
     expect(queries[0]).toContain('pg_description');
   });
+
+  it('should safely escape schema names to prevent SQL injection', () => {
+    const queries = buildIntrospectionQueries("public'; DROP TABLE users; --", false);
+    for (const q of queries) {
+      expect(q).toContain("'public''; DROP TABLE users; --'");
+      expect(q).not.toContain("'public'; DROP TABLE users");
+    }
+  });
 });
 
 describe('assembleSchemaPayload', () => {

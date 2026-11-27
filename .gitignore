@@ -5,6 +5,6 @@ dist/
 coverage/
 .codeboarding*
 .codeboarding/
-.codegraph/*
+.codegraph/
 .planning/*
 coverage

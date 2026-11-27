@@ -4,8 +4,10 @@
 
 // Mock pg.Pool before loading the module
 const mockPoolOn = jest.fn();
+const mockPoolEnd = jest.fn().mockResolvedValue(undefined);
 const mockPool = {
   on: mockPoolOn,
+  end: mockPoolEnd,
   totalCount: 3,
   idleCount: 1,
   waitingCount: 0
@@ -303,8 +305,8 @@ describe('PostgresDBNode', () => {
       expect(poolConfig.ssl).toEqual({ rejectUnauthorized: false });
     });
 
-    // Test 3: sslmode 'verify-ca' → ssl with certs, rejectUnauthorized: false
-    it('should pass ssl with certs and rejectUnauthorized false when sslmode is verify-ca', () => {
+    // Test 3: sslmode 'verify-ca' → ssl with certs, rejectUnauthorized: true and skip hostname check
+    it('should pass ssl with certs, rejectUnauthorized true, and checkServerIdentity bypass when sslmode is verify-ca', () => {
       const context = buildContext({
         sslCa: '---CA CERT---',
         sslCert: '---CLIENT CERT---',
@@ -315,7 +317,8 @@ describe('PostgresDBNode', () => {
 
       const poolConfig = mockPoolConstructor.mock.calls[0]![0] as Record<string, unknown>;
       expect(poolConfig.ssl).toEqual({
-        rejectUnauthorized: false,
+        rejectUnauthorized: true,
+        checkServerIdentity: expect.any(Function),
         ca: '---CA CERT---',
         key: '---CLIENT KEY---',
         cert: '---CLIENT CERT---'
@@ -710,7 +713,7 @@ describe('PostgresDBNode', () => {
   });
 
   describe('close handler', () => {
-    it('should clear node status on close', () => {
+    it('should clear node status and end pgPool on close', async () => {
       jest.useFakeTimers();
 
       const statusSpy = jest.fn();
@@ -751,8 +754,9 @@ describe('PostgresDBNode', () => {
       const closeHandler = context.on.mock.calls.find(
         (call: any[]) => call[0] === 'close'
       )![1];
-      closeHandler();
+      await closeHandler();
 
+      expect(mockPoolEnd).toHaveBeenCalledTimes(1);
       expect(statusSpy).toHaveBeenCalledWith({});
 
       jest.useRealTimers();
