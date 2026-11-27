@@ -1,6 +1,11 @@
 {
   "name": "@topcs/node-red-contrib-postgres",
-  "version": "2.0.1",
+  "version": "2.0.2",
+  "files": [
+    "dist/",
+    "examples/",
+    "locales/"
+  ],
   "scripts": {
     "build": "tsc && cat src/nodes/PostgresDBNode.html src/nodes/PostgresNode.html src/nodes/PostgresListenerNode.html src/nodes/PostgresIntrospectNode.html > dist/postgrestor.html && cp src/nodes/*.html dist/",
     "test": "jest --coverage",
@@ -24,7 +29,7 @@
   "license": "AGPL-3.0",
   "repository": {
     "type": "git",
-    "url": "https://github.com/andreabat/node-red-contrib-postgres"
+    "url": "git+https://github.com/andreabat/node-red-contrib-postgres.git"
   },
   "keywords": [
     "node-red",
